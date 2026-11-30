@@ -1,5 +1,6 @@
 // TideWeave web shell: wires core Game to canvas renderer and input.
-import { Game, dateToSeed, type Point } from '../core';
+import { Game, dateToSeed, normalizeDate, type Point } from '../core';
+import { loadBest, saveBest, formatMs } from './daily';
 import { Renderer } from './render';
 
 const app = document.getElementById('app')!;
@@ -8,7 +9,9 @@ app.innerHTML = `
     <header>
       <h1>TideWeave</h1>
       <div class="meta">
+        <span id="dateLabel"></span>
         <span id="seedLabel"></span>
+        <span id="bestLabel"></span>
         <span id="tickLabel"></span>
         <span id="tideLabel"></span>
       </div>
@@ -30,7 +33,8 @@ app.innerHTML = `
 
 const canvas = document.getElementById('board') as HTMLCanvasElement;
 const renderer = new Renderer(canvas, 56);
-const seed = dateToSeed(new Date());
+const today = normalizeDate(new Date());
+const seed = dateToSeed(today);
 const game = new Game(seed, { size: 9, difficulty: 'normal' });
 renderer.resize(game.model.size);
 
@@ -39,6 +43,8 @@ let hover: Point | null = null;
 let drawing = false;
 let drawPath: Point[] = [];
 
+const dateLabel = document.getElementById('dateLabel')!;
+const bestLabel = document.getElementById('bestLabel')!;
 const seedLabel = document.getElementById('seedLabel')!;
 const tickLabel = document.getElementById('tickLabel')!;
 const tideLabel = document.getElementById('tideLabel')!;
@@ -47,18 +53,33 @@ const stepBtn = document.getElementById('stepBtn') as HTMLButtonElement;
 const autoBtn = document.getElementById('autoBtn') as HTMLButtonElement;
 const resetBtn = document.getElementById('resetBtn') as HTMLButtonElement;
 
+let savedForWin = false;
+let startTime: number | null = null;
+let elapsedMs = 0;
+
 function refreshHud(): void {
+  dateLabel.textContent = `Daily ${today}`;
   seedLabel.textContent = `Seed ${seed}`;
-  tickLabel.textContent = `Tick ${game.tick}`;
+  const best = loadBest(localStorage, today);
+  bestLabel.textContent = best ? `Best ${formatMs(best.bestMs)}` : 'Best —';
+  const live = startTime !== null && game.phase === 'playing' ? Date.now() - startTime : elapsedMs;
+  tickLabel.textContent = `Tick ${game.tick} · ${formatMs(live)}`;
   tideLabel.textContent = `Tide ${game.tide.level(game.tick)}`;
 }
 
 function redraw(): void {
   renderer.render(game, selected, hover, drawPath);
+  if (game.phase === 'won' && !savedForWin && startTime !== null) {
+    elapsedMs = Date.now() - startTime;
+    saveBest(localStorage, today, seed, elapsedMs);
+    savedForWin = true;
+  }
+  if (game.phase !== 'won') savedForWin = false;
   refreshHud();
 }
 
 function startGame(): void {
+  if (game.phase === 'menu') startTime = Date.now();
   game.start();
   redraw();
 }
@@ -77,6 +98,7 @@ function autoSolve(): void {
 
 function resetGame(): void {
   game.reset();
+  startTime = null; elapsedMs = 0; savedForWin = false;
   selected = null;
   drawing = false;
   drawPath = [];
