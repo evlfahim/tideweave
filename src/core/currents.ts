@@ -116,7 +116,9 @@ export function applyCurrents(model: BoardModel, field: CurrentField, tick: numb
 /** Tracker that applies currents each tick and remembers last events. */
 export class CurrentTracker {
   private field: CurrentField;
-  lastEvents: CurrentEvent[] = [];
+  private _lastEvents: CurrentEvent[] = [];
+
+  get lastEvents(): CurrentEvent[] { return [...this._lastEvents]; }
 
   constructor(field: CurrentField) {
     this.field = field;
@@ -125,7 +127,11 @@ export class CurrentTracker {
   get currentField(): CurrentField { return this.field; }
 
   update(tick: number, model: BoardModel): CurrentEvent[] {
-    this.lastEvents = applyCurrents(model, this.field, tick);
-    return this.lastEvents;
+    this._lastEvents = applyCurrents(model, this.field, tick);
+    return this._lastEvents;
+  }
+
+  reset(): void {
+    this._lastEvents = [];
   }
 }

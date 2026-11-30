@@ -139,7 +139,10 @@ function loadFromHash(): boolean {
   for (const a of actions) {
     if (a.type === 'start') game.start();
     else if (a.type === 'step') game.step();
-    else if (a.type === 'auto') { for (const t of game.model.threads) game.autoSolve(t.id); }
+    else if (a.type === 'auto') {
+      if (a.threadId === -1) { for (const t of game.model.threads) game.autoSolve(t.id); }
+      else game.autoSolve(a.threadId);
+    }
     else { try { game.setPath(a.threadId, a.path); } catch { /* ignore invalid replay action */ } }
   }
   startTime = null; elapsedMs = 0; savedForWin = false;
@@ -206,8 +209,9 @@ function stepGame(): void {
 
 function autoSolve(): void {
   if (game.phase !== 'playing') return;
-  for (const t of game.model.threads) game.autoSolve(t.id);
-  recordAction({ type: 'auto' });
+  for (const t of game.model.threads) {
+    if (game.autoSolve(t.id)) recordAction({ type: 'auto', threadId: t.id });
+  }
   redraw();
 }
 

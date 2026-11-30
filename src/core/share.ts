@@ -6,8 +6,8 @@ export type ShareDifficulty = 'easy' | 'normal' | 'hard';
 
 export type ShareAction =
   | { type: 'start' }
-  | { type: 'step' }
-  | { type: 'auto' }
+  | { type: 'step'; threadId?: number }
+  | { type: 'auto'; threadId: number }
   | { type: 'path'; threadId: number; path: Point[] };
 
 export interface ShareState {
@@ -33,15 +33,20 @@ function decodePath(s: string): Point[] | null {
 
 function encodeAction(a: ShareAction): string {
   if (a.type === 'start') return 'S';
-  if (a.type === 'step') return 's';
-  if (a.type === 'auto') return 'a';
+  if (a.type === 'step') return a.threadId === undefined ? 's' : `s${a.threadId}`;
+  if (a.type === 'auto') return `a${a.threadId}`;
   return `p${a.threadId}:${encodePath(a.path)}`;
 }
 
 function decodeAction(s: string): ShareAction | null {
   if (s === 'S') return { type: 'start' };
   if (s === 's') return { type: 'step' };
-  if (s === 'a') return { type: 'auto' };
+  const stepM = /^s(\d+)$/.exec(s);
+  if (stepM) return { type: 'step', threadId: Number(stepM[1]) };
+  // Legacy 'a' (no id) means "auto-solve all threads"; threadId -1 marks that.
+  if (s === 'a') return { type: 'auto', threadId: -1 };
+  const autoM = /^a(\d+)$/.exec(s);
+  if (autoM) return { type: 'auto', threadId: Number(autoM[1]) };
   const m = /^p(\d+):(.+)$/.exec(s);
   if (!m) return null;
   const path = decodePath(m[2]);

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Game } from '../src/core/game';
+import { dateToSeed } from '../src/core/seed';
 import { generateBoardLayout } from '../src/core/board';
 
 describe('Game state machine', () => {
@@ -83,5 +84,24 @@ describe('Game state machine', () => {
     expect(s.tick).toBe(1);
     expect(s.phase).toBe('playing');
     expect(s.seed).toBe(12345);
+  });
+});
+
+describe('Game.reset', () => {
+  it('resets currents tracker and tide state', () => {
+    const seed = dateToSeed('2026-11-30');
+    const g = new Game(seed, { size: 9, difficulty: 'normal' });
+    g.start();
+    for (let i = 0; i < 12; i++) g.step();
+    const eventsBefore = g.currents?.lastEvents;
+    g.reset();
+    expect(g.tick).toBe(0);
+    expect(g.phase).toBe('menu');
+    expect(g.tide.level(0)).toBe(0);
+    // After reset, currents tracker lastEvents should be cleared
+    expect(g.currents?.lastEvents).toEqual([]);
+    // Model threads are fresh
+    expect(g.model.threads.every(t => t.path.length >= 2)).toBe(true);
+    void eventsBefore;
   });
 });

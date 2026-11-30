@@ -57,6 +57,7 @@ export class Game {
     this.phase = 'menu';
     this.tick = 0;
     this.tide.reset();
+    this.currents?.reset();
     this.lastEvents = [];
     const fresh = new BoardModel(this.layout);
     this.model.threads.length = 0;
