@@ -4,3 +4,4 @@ export * from './seed';
 export * from './board';
 export * from './model';
 export * from './tide';
+export * from './currents';
