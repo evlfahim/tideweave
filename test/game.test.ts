@@ -20,14 +20,14 @@ describe('Game state machine', () => {
     const g = new Game(12345);
     g.start();
     const ev = g.step();
-    expect(g.tick).toBe(1);
+    expect(g.tickCount).toBe(1);
     expect(Array.isArray(ev)).toBe(true);
   });
 
   it('step() is a no-op in menu phase', () => {
     const g = new Game(12345);
     const ev = g.step();
-    expect(g.tick).toBe(0);
+    expect(g.tickCount).toBe(0);
     expect(ev).toEqual([]);
   });
 
@@ -96,12 +96,24 @@ describe('Game.reset', () => {
     const eventsBefore = g.currents?.lastEvents;
     expect(eventsBefore && eventsBefore.length).toBeGreaterThan(0);
     g.reset();
-    expect(g.tick).toBe(0);
+    expect(g.tickCount).toBe(0);
     expect(g.phase).toBe('menu');
     expect(g.tide.level(0)).toBe(0);
     // After reset, currents tracker lastEvents should be cleared
     expect(g.currents?.lastEvents).toEqual([]);
     // Model threads are fresh
     expect(g.model.threads.every(t => t.path.length >= 2)).toBe(true);
+  });
+});
+
+describe('createGame facade', () => {
+  it('createGame returns a Game with tick/moveThread/state aliases', async () => {
+    const { createGame } = await import('../src/core/index.js');
+    const g = createGame(12345);
+    expect(g.constructor.name).toBe('Game');
+    g.start();
+    g.autoSolve(0);
+    g.tick();
+    expect(g.state.tick).toBe(1);
   });
 });

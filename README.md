@@ -51,21 +51,21 @@ Outputs a static site to `dist/` (Vite). Serve it with any static file server.
 The core in `src/core/` has **no DOM imports** and is a plain ES module. It can be embedded in any host (iframe, Tauri app, another web game, Node tooling).
 
 ```ts
-import { Game, dateToSeed, customSeedToSeed } from 'tideweave/core';
+import { createGame, dateToSeed, customSeedToSeed } from 'tideweave/core';
 
 const seed = dateToSeed(new Date());           // or customSeedToSeed('my-seed')
-const game = new Game(seed, { difficulty: 'normal' });
+const game = createGame(seed, { difficulty: 'normal' }); // alias: new Game(seed, config)
 
 game.start();
-game.setPath(0, [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }]); // reroute thread 0
-game.step();                                    // advance one tick (tide + currents)
-const s = game.state;                           // { phase, tick, tideLevel, solved, lost, ... }
+game.moveThread(0, [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }]); // reroute thread 0
+game.tick();                                   // advance one tick (tide + currents)
+const s = game.state;                          // { phase, tick, tideLevel, solved, lost, ... }
 ```
 
 Public API (exported from `src/core/index.ts`):
 
-- `new Game(seed, config?)` — `config`: `{ size?, difficulty?, tide?, currents?, currentCount? }`
-- `game.start()`, `game.reset()`, `game.step()`, `game.setPath(threadId, path)`, `game.autoSolve(threadId)`, `game.state`
+- `createGame(seed, config?)` — facade returning a `Game` (alias: `new Game(seed, config?)`); `config`: `{ size?, difficulty?, tide?, currents?, currentCount? }`
+- `game.start()`, `game.reset()`, `game.tick()` (alias `step()`), `game.moveThread(threadId, path)` (alias `setPath()`), `game.autoSolve(threadId)`, `game.state` (getter)
 - `generateBoardLayout(seed, opts?)`, `BoardModel`, `TideTracker`, `CurrentTracker`, `generateCurrents`
 - `dateToSeed(date)`, `customSeedToSeed(str)`, `hashString(str)`, `mulberry32(seed)`
 - `encodeShare(state)` / `decodeShare(hash)` for replay/share URLs

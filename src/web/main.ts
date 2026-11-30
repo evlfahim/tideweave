@@ -156,8 +156,8 @@ function refreshHud(): void {
   const best = currentBest();
   bestLabel.textContent = best !== null ? `Best ${formatMs(best)}` : 'Best —';
   const live = startTime !== null && game.phase === 'playing' ? Date.now() - startTime : elapsedMs;
-  tickLabel.textContent = `Tick ${game.tick} · ${formatMs(live)}`;
-  tideLabel.textContent = `Tide ${game.tide.level(game.tick)}`;
+  tickLabel.textContent = `Tick ${game.tickCount} · ${formatMs(live)}`;
+  tideLabel.textContent = `Tide ${game.tide.level(game.tickCount)}`;
   const st = loadStreak(localStorage);
   streakLabel.textContent = `Streak ${st.current} (best ${st.best})`;
   scoreLabel.textContent = st.lastScore > 0 ? `Score ${st.lastScore}` : '';
@@ -176,7 +176,7 @@ function redraw(): void {
     if (mode === 'daily') saveBest(localStorage, today, seed, elapsedMs);
     else saveFreeplayBest(localStorage, seedLabel, difficulty, seed, elapsedMs);
     const st = loadStreak(localStorage);
-    const score = computeScore(game.tick, elapsedMs, st.current);
+    const score = computeScore(game.tickCount, elapsedMs, st.current);
     recordWin(localStorage, today, score);
     savedForWin = true;
   }

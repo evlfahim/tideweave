@@ -61,7 +61,7 @@ export class Renderer {
     }
 
     // Tide overlay (bottom rows)
-    const level = game.tide.level(game.tick);
+    const level = game.tide.level(game.tickCount);
     if (level > 0) {
       const waterY = (size - level) * cell;
       const grad = ctx.createLinearGradient(0, waterY, 0, size * cell);
@@ -74,7 +74,7 @@ export class Renderer {
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let x = 0; x <= size * cell; x += 8) {
-        const y = waterY + (reducedMotion ? 0 : Math.sin((x / 24) + game.tick * 0.6) * 3);
+        const y = waterY + (reducedMotion ? 0 : Math.sin((x / 24) + game.tickCount * 0.6) * 3);
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();

@@ -76,7 +76,7 @@ describe('share encode/decode', () => {
         else g2.autoSolve(a.threadId);
       } else g2.setPath(a.threadId, a.path);
     }
-    expect(g2.tick).toBe(g1.tick);
+    expect(g2.tickCount).toBe(g1.tickCount);
     expect(g2.phase).toBe(g1.phase);
     expect(g2.model.threads.map(t => t.path)).toEqual(g1.model.threads.map(t => t.path));
   });
@@ -116,6 +116,6 @@ describe('share encode/decode', () => {
       if (a.type === 'start') g2.start();
       else if (a.type === 'step') g2.step();
     }
-    expect(g2.tick).toBe(g.tick);
+    expect(g2.tickCount).toBe(g.tickCount);
   });
 });

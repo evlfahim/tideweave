@@ -32,7 +32,7 @@ export class Game {
   readonly tide: TideTracker;
   readonly currents: CurrentTracker | null;
   phase: GamePhase = 'menu';
-  tick = 0;
+  tickCount = 0;
   private lastEvents: unknown[] = [];
 
   constructor(seed: number, config: GameConfig = {}) {
@@ -55,7 +55,7 @@ export class Game {
 
   reset(): void {
     this.phase = 'menu';
-    this.tick = 0;
+    this.tickCount = 0;
     this.tide.reset();
     this.currents?.reset();
     this.lastEvents = [];
@@ -67,17 +67,27 @@ export class Game {
   /** Advance one tick: tide, currents, win/loss check. */
   step(): unknown[] {
     if (this.phase !== 'playing') return [];
-    this.tick++;
+    this.tickCount++;
     const events: unknown[] = [];
-    const tideEvents = this.tide.update(this.tick, this.model);
+    const tideEvents = this.tide.update(this.tickCount, this.model);
     events.push(...tideEvents);
     if (this.currents) {
-      const curEvents = this.currents.update(this.tick, this.model);
+      const curEvents = this.currents.update(this.tickCount, this.model);
       events.push(...curEvents);
     }
     this.lastEvents = events;
     this.checkEnd();
     return events;
+  }
+
+  /** Alias for step() — advance one tick. */
+  tick(): unknown[] {
+    return this.step();
+  }
+
+  /** Alias for setPath() — reroute a thread. */
+  moveThread(threadId: number, path: Point[]): void {
+    this.setPath(threadId, path);
   }
 
   /** Set a thread's path (player reroute). Throws if invalid. */
@@ -104,7 +114,7 @@ export class Game {
       return;
     }
     // Lost when tide floods all remaining rows (level >= size) or a thread is fully flooded
-    const level = this.tide.level(this.tick);
+    const level = this.tide.level(this.tickCount);
     if (level >= this.model.size) {
       this.phase = 'lost';
       return;
@@ -124,12 +134,17 @@ export class Game {
   get state(): GameState {
     return {
       phase: this.phase,
-      tick: this.tick,
+      tick: this.tickCount,
       seed: this.seed,
-      tideLevel: this.tide.level(this.tick),
+      tideLevel: this.tide.level(this.tickCount),
       solved: this.model.isSolved(),
       lost: this.phase === 'lost',
       events: [...this.lastEvents],
     };
   }
+}
+
+/** Facade matching the plugin API: createGame(seed, config?). */
+export function createGame(seed: number, config: GameConfig = {}): Game {
+  return new Game(seed, config);
 }

@@ -26,7 +26,7 @@ Task: TideWeave: browser weaving puzzle where rising tide and moving currents fo
 TypeScript + Vite + Canvas 2D, Node for tooling and tests (Vitest); no paid services, runs fully locally
 
 ## Becoming a plugin
-Core logic lives in a dependency-free src/core module (board, tide, currents, RNG, solver) with no DOM imports; the web app is a thin shell over it. To wrap as a plugin, expose the core as an ES module (or npm package) with a small API (createGame(seed), tick(), moveThread(), state()) and let any host render it; the same core can be embedded in an iframe, a Tauri app, or another web game.
+Core logic lives in a dependency-free src/core module (board, tide, currents, RNG, solver) with no DOM imports; the web app is a thin shell over it. To wrap as a plugin, expose the core as an ES module (or npm package) with a small API (createGame(seed), tick(), moveThread(), state) and let any host render it; the same core can be embedded in an iframe, a Tauri app, or another web game.
 
 ## Steps
 - [x] 1. Scaffold project: npm init, install Vite, TypeScript, Vitest; add npm scripts (dev, build, test); verify `npm test` runs a passing smoke test
@@ -46,4 +46,4 @@ Core logic lives in a dependency-free src/core module (board, tide, currents, RN
 - [x] 15. Fix package.json main/exports and add a built ES-module entry for src/core with a proper exports map
 - [x] 16. Make encodeShare/decodeShare thread-specific for auto/step actions and verify multi-thread replay fidelity
 - [x] 17. Reset CurrentTracker state in Game.reset() and add a regression test
-- [ ] 18. Align plan/README API wording (createGame/state vs new Game/game.state) or expose a createGame facade
+- [x] 18. Align plan/README API wording (createGame/state vs new Game/game.state) or expose a createGame facade
