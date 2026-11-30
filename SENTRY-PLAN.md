@@ -29,7 +29,7 @@ TypeScript + Vite + Canvas 2D, Node for tooling and tests (Vitest); no paid serv
 Core logic lives in a dependency-free src/core module (board, tide, currents, RNG, solver) with no DOM imports; the web app is a thin shell over it. To wrap as a plugin, expose the core as an ES module (or npm package) with a small API (createGame(seed), tick(), moveThread(), state()) and let any host render it; the same core can be embedded in an iframe, a Tauri app, or another web game.
 
 ## Steps
-- [ ] 1. Scaffold project: npm init, install Vite, TypeScript, Vitest; add npm scripts (dev, build, test); verify `npm test` runs a passing smoke test
+- [x] 1. Scaffold project: npm init, install Vite, TypeScript, Vitest; add npm scripts (dev, build, test); verify `npm test` runs a passing smoke test
 - [ ] 2. Implement deterministic RNG and daily-seed generator in src/core (date -> seed -> board layout); add unit tests for seed stability
 - [ ] 3. Implement board model and thread routing rules in src/core (grid, sources, sinks, legal moves); add unit tests for routing constraints
 - [ ] 4. Implement tide mechanic: water level rises per tick, floods cells, triggers reroute events; add unit tests for tide schedule
