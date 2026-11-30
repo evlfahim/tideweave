@@ -38,7 +38,7 @@ Core logic lives in a dependency-free src/core module (board, tide, currents, RN
 - [x] 7. Build canvas renderer and input handling in src/web (grid, threads, tide overlay, currents); verify visually in dev server
 - [x] 8. Wire daily seed mode: read date, generate puzzle, render, persist best time in localStorage; verify daily seed changes with date
 - [x] 9. Add free-play mode with custom seed input and difficulty selector; verify custom seed reproduces identical board
-- [ ] 10. Add score/streak system and local persistence; verify streak increments and resets correctly
+- [x] 10. Add score/streak system and local persistence; verify streak increments and resets correctly
 - [ ] 11. Add replay/share: encode seed and moves in URL hash; verify loading a shared URL reproduces the game
 - [ ] 12. Add keyboard and touch controls; verify playable on desktop and mobile viewport
 - [ ] 13. Add accessibility and polish: focus states, reduced-motion mode, color-contrast check; verify no console errors

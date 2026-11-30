@@ -2,6 +2,7 @@
 import { Game, dateToSeed, customSeedToSeed, normalizeDate, type Point } from '../core';
 import { loadBest, saveBest, formatMs } from './daily';
 import { loadFreeplayBest, saveFreeplayBest } from './freeplay';
+import { loadStreak, recordWin, checkStreak, computeScore, type StreakRecord } from './score';
 import { Renderer } from './render';
 
 type Mode = 'daily' | 'freeplay';
@@ -18,6 +19,8 @@ app.innerHTML = `
         <span id="bestLabel"></span>
         <span id="tickLabel"></span>
         <span id="tideLabel"></span>
+        <span id="streakLabel"></span>
+        <span id="scoreLabel"></span>
       </div>
     </header>
     <div class="modebar">
@@ -67,12 +70,15 @@ const seedLabelEl = document.getElementById('seedLabel')!;
 const bestLabel = document.getElementById('bestLabel')!;
 const tickLabel = document.getElementById('tickLabel')!;
 const tideLabel = document.getElementById('tideLabel')!;
+const streakLabel = document.getElementById('streakLabel')!;
+const scoreLabel = document.getElementById('scoreLabel')!;
 const startBtn = document.getElementById('startBtn') as HTMLButtonElement;
 const stepBtn = document.getElementById('stepBtn') as HTMLButtonElement;
 const autoBtn = document.getElementById('autoBtn') as HTMLButtonElement;
 const resetBtn = document.getElementById('resetBtn') as HTMLButtonElement;
 
 const today = normalizeDate(new Date());
+checkStreak(localStorage, today);
 
 let mode: Mode = 'daily';
 let difficulty: Difficulty = 'normal';
@@ -102,6 +108,9 @@ function refreshHud(): void {
   const live = startTime !== null && game.phase === 'playing' ? Date.now() - startTime : elapsedMs;
   tickLabel.textContent = `Tick ${game.tick} · ${formatMs(live)}`;
   tideLabel.textContent = `Tide ${game.tide.level(game.tick)}`;
+  const st = loadStreak(localStorage);
+  streakLabel.textContent = `Streak ${st.current} (best ${st.best})`;
+  scoreLabel.textContent = st.lastScore > 0 ? `Score ${st.lastScore}` : '';
 }
 
 function redraw(): void {
@@ -110,6 +119,9 @@ function redraw(): void {
     elapsedMs = Date.now() - startTime;
     if (mode === 'daily') saveBest(localStorage, today, seed, elapsedMs);
     else saveFreeplayBest(localStorage, seedLabel, difficulty, seed, elapsedMs);
+    const st = loadStreak(localStorage);
+    const score = computeScore(game.tick, elapsedMs, st.current);
+    recordWin(localStorage, today, score);
     savedForWin = true;
   }
   if (game.phase !== 'won') savedForWin = false;
