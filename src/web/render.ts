@@ -40,7 +40,7 @@ export class Renderer {
     return { x: gx, y: gy };
   }
 
-  render(game: Game, selectedThread: number | null, hover: { x: number; y: number } | null, drawPath: { x: number; y: number }[] = []): void {
+  render(game: Game, selectedThread: number | null, hover: { x: number; y: number } | null, drawPath: { x: number; y: number }[] = [], cursor: { x: number; y: number } | null = null): void {
     const model = game.model;
     const size = model.size;
     const cell = this.cellSize;
@@ -162,6 +162,15 @@ export class Renderer {
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       });
       ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Keyboard cursor
+    if (cursor && cursor.x >= 0 && cursor.y >= 0 && cursor.x < size && cursor.y < size) {
+      ctx.strokeStyle = '#7fd4ff';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(cursor.x * cell + 2, cursor.y * cell + 2, cell - 4, cell - 4);
       ctx.setLineDash([]);
     }
 

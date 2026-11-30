@@ -4,6 +4,7 @@ import { loadBest, saveBest, formatMs } from './daily';
 import { loadFreeplayBest, saveFreeplayBest } from './freeplay';
 import { loadStreak, recordWin, checkStreak, computeScore, type StreakRecord } from './score';
 import { Renderer } from './render';
+import { moveCursor, type Cursor, type Dir } from './keyboard';
 
 type Mode = 'daily' | 'freeplay';
 type Difficulty = 'easy' | 'normal' | 'hard';
@@ -52,7 +53,12 @@ app.innerHTML = `
         <button id="autoBtn">Auto-solve</button>
         <button id="resetBtn">Reset</button>
       </div>
-      <p class="hint">Click a thread to select it, then click cells to reroute. Space = step, Enter = start.</p>
+      <div class="dpad" role="group" aria-label="Move cursor">
+        <span></span><button data-dir="up" aria-label="Move cursor up">▲</button><span></span>
+        <button data-dir="left" aria-label="Move cursor left">◀</button><button data-dir="down" aria-label="Move cursor down">▼</button><button data-dir="right" aria-label="Move cursor right">▶</button>
+      </div>
+      <p class="hint">Click/tap a thread to select it, then tap cells to reroute. Arrows move cursor, Enter selects/confirms, Space steps, R resets.</p>
+      <p id="status" class="status" aria-live="polite"></p>
     </footer>
   </div>
 `;
@@ -88,6 +94,7 @@ let game = new Game(seed, { size: 9, difficulty });
 renderer.resize(game.model.size);
 
 let selected: number | null = null;
+let cursor: Cursor | null = null;
 let hover: Point | null = null;
 let drawing = false;
 let drawPath: Point[] = [];
@@ -151,8 +158,13 @@ function refreshHud(): void {
   scoreLabel.textContent = st.lastScore > 0 ? `Score ${st.lastScore}` : '';
 }
 
+function setStatus(msg: string): void {
+  const el = document.getElementById('status');
+  if (el) el.textContent = msg;
+}
+
 function redraw(): void {
-  renderer.render(game, selected, hover, drawPath);
+  renderer.render(game, selected, hover, drawPath, cursor);
   if (game.phase === 'won' && !savedForWin && startTime !== null) {
     elapsedMs = Date.now() - startTime;
     if (mode === 'daily') saveBest(localStorage, today, seed, elapsedMs);
@@ -167,8 +179,13 @@ function redraw(): void {
 }
 
 function startGame(): void {
-  if (game.phase === 'menu') { startTime = Date.now(); recordAction({ type: 'start' }); }
+  if (game.phase === 'menu') {
+    startTime = Date.now(); recordAction({ type: 'start' });
+    const src = game.model.threads[0]?.source;
+    if (src) cursor = { x: src.x, y: src.y };
+  }
   game.start();
+  setStatus('Game started');
   redraw();
 }
 
@@ -191,7 +208,7 @@ function resetGame(): void {
   actions = [];
   writeHash();
   startTime = null; elapsedMs = 0; savedForWin = false;
-  selected = null; drawing = false; drawPath = [];
+  selected = null; drawing = false; drawPath = []; cursor = null;
   redraw();
 }
 
@@ -230,6 +247,7 @@ modeSelect.addEventListener('change', () => {
 canvas.addEventListener('pointerdown', (e) => {
   const p = renderer.cellFromEvent(e);
   if (!p) return;
+  cursor = { x: p.x, y: p.y };
   if (game.phase === 'menu') { startGame(); return; }
   if (game.phase !== 'playing') return;
   const id = renderer.threadAt(game, p);
@@ -272,11 +290,70 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerleave', () => { hover = null; redraw(); });
 
+function cursorAction(): void {
+  if (game.phase === 'menu') { startGame(); return; }
+  if (game.phase !== 'playing' || !cursor) return;
+  const p = cursor;
+  if (!drawing) {
+    const id = renderer.threadAt(game, p);
+    if (id !== null) {
+      selected = id; drawing = true;
+      drawPath = [{ ...game.model.threads[id].source }];
+      setStatus(`Thread ${id + 1} selected`);
+      redraw();
+    } else {
+      setStatus('No thread at cursor');
+    }
+    return;
+  }
+  if (selected === null) return;
+  const thread = game.model.threads[selected];
+  const last = drawPath[drawPath.length - 1];
+  const d = Math.abs(p.x - last.x) + Math.abs(p.y - last.y);
+  if (d === 1) {
+    drawPath.push({ ...p });
+    setStatus('Path extended');
+    redraw();
+  } else if (p.x === thread.sink.x && p.y === thread.sink.y) {
+    const path = [...drawPath];
+    let cur = { ...last };
+    while (cur.x !== p.x || cur.y !== p.y) {
+      if (cur.x !== p.x) cur = { x: cur.x + Math.sign(p.x - cur.x), y: cur.y };
+      else cur = { x: cur.x, y: cur.y + Math.sign(p.y - cur.y) };
+      path.push({ ...cur });
+    }
+    try {
+      game.setPath(selected, path);
+      recordAction({ type: 'path', threadId: selected, path: path.map(q => ({ ...q })) });
+      setStatus(`Thread ${selected + 1} routed`);
+      drawing = false; drawPath = []; selected = null;
+    } catch { setStatus('Invalid path'); }
+    redraw();
+  }
+}
+
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-  if (e.code === 'Space') { e.preventDefault(); stepGame(); }
-  else if (e.code === 'Enter') { startGame(); }
+  const size = game.model.size;
+  if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+    e.preventDefault();
+    if (!cursor) cursor = { x: 0, y: 0 };
+    const dir: Dir = e.code === 'ArrowUp' ? 'up' : e.code === 'ArrowDown' ? 'down' : e.code === 'ArrowLeft' ? 'left' : 'right';
+    cursor = moveCursor(cursor, dir, size);
+    redraw();
+  } else if (e.code === 'Space') { e.preventDefault(); stepGame(); }
+  else if (e.code === 'Enter') { e.preventDefault(); cursorAction(); }
   else if (e.code === 'KeyR') { resetGame(); }
+  else if (e.code === 'Escape') { if (drawing) { drawing = false; drawPath = []; selected = null; setStatus('Reroute cancelled'); redraw(); } }
+});
+
+document.querySelectorAll('.dpad button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const dir = (btn as HTMLButtonElement).dataset.dir as Dir;
+    if (!cursor) cursor = { x: 0, y: 0 };
+    cursor = moveCursor(cursor, dir, game.model.size);
+    redraw();
+  });
 });
 
 let timer: number | null = null;
