@@ -41,5 +41,5 @@ Core logic lives in a dependency-free src/core module (board, tide, currents, RN
 - [x] 10. Add score/streak system and local persistence; verify streak increments and resets correctly
 - [x] 11. Add replay/share: encode seed and moves in URL hash; verify loading a shared URL reproduces the game
 - [x] 12. Add keyboard and touch controls; verify playable on desktop and mobile viewport
-- [ ] 13. Add accessibility and polish: focus states, reduced-motion mode, color-contrast check; verify no console errors
+- [x] 13. Add accessibility and polish: focus states, reduced-motion mode, color-contrast check; verify no console errors
 - [ ] 14. Write README: how to run (npm install, npm run dev, npm test), how to build, how to turn the core into a plugin (ES module API, host integration), and license

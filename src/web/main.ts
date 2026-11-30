@@ -44,7 +44,7 @@ app.innerHTML = `
       <button id="loadBtn">Load</button>
     </div>
     <main>
-      <canvas id="board" aria-label="TideWeave board" role="img"></canvas>
+      <canvas id="board" aria-label="TideWeave board. Use arrow keys to move cursor, Enter to select and route threads." role="img" tabindex="0"></canvas>
     </main>
     <footer>
       <div class="controls">
@@ -64,6 +64,8 @@ app.innerHTML = `
 `;
 
 const canvas = document.getElementById('board') as HTMLCanvasElement;
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+function reducedMotion(): boolean { return motionQuery.matches; }
 const renderer = new Renderer(canvas, 56);
 
 const modeSelect = document.getElementById('modeSelect') as HTMLSelectElement;
@@ -163,8 +165,9 @@ function setStatus(msg: string): void {
   if (el) el.textContent = msg;
 }
 
+let lastPhase: string | null = null;
 function redraw(): void {
-  renderer.render(game, selected, hover, drawPath, cursor);
+  renderer.render(game, selected, hover, drawPath, cursor, reducedMotion());
   if (game.phase === 'won' && !savedForWin && startTime !== null) {
     elapsedMs = Date.now() - startTime;
     if (mode === 'daily') saveBest(localStorage, today, seed, elapsedMs);
@@ -175,6 +178,11 @@ function redraw(): void {
     savedForWin = true;
   }
   if (game.phase !== 'won') savedForWin = false;
+  if (game.phase !== lastPhase) {
+    if (game.phase === 'won') setStatus('Won! All threads woven.');
+    else if (game.phase === 'lost') setStatus('Lost. The tide closed in.');
+    lastPhase = game.phase;
+  }
   refreshHud();
 }
 
@@ -355,6 +363,8 @@ document.querySelectorAll('.dpad button').forEach((btn) => {
     redraw();
   });
 });
+
+motionQuery.addEventListener?.('change', () => redraw());
 
 let timer: number | null = null;
 function ensureTimer(): void {

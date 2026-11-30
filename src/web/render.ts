@@ -1,6 +1,7 @@
 // Canvas renderer for TideWeave (DOM-only, no core imports beyond types).
 import type { Game } from '../core';
 import { key } from '../core';
+import { COLORS } from './theme';
 
 export interface RenderOptions {
   cellSize?: number;
@@ -40,7 +41,7 @@ export class Renderer {
     return { x: gx, y: gy };
   }
 
-  render(game: Game, selectedThread: number | null, hover: { x: number; y: number } | null, drawPath: { x: number; y: number }[] = [], cursor: { x: number; y: number } | null = null): void {
+  render(game: Game, selectedThread: number | null, hover: { x: number; y: number } | null, drawPath: { x: number; y: number }[] = [], cursor: { x: number; y: number } | null = null, reducedMotion = false): void {
     const model = game.model;
     const size = model.size;
     const cell = this.cellSize;
@@ -48,7 +49,7 @@ export class Renderer {
     ctx.clearRect(0, 0, size * cell, size * cell);
 
     // Background
-    ctx.fillStyle = '#0e2233';
+    ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, size * cell, size * cell);
 
     // Grid
@@ -73,7 +74,7 @@ export class Renderer {
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let x = 0; x <= size * cell; x += 8) {
-        const y = waterY + Math.sin((x / 24) + game.tick * 0.6) * 3;
+        const y = waterY + (reducedMotion ? 0 : Math.sin((x / 24) + game.tick * 0.6) * 3);
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
@@ -111,22 +112,22 @@ export class Renderer {
 
     // Obstacles
     for (const o of model.obstacles) {
-      ctx.fillStyle = '#3a3f4a';
+      ctx.fillStyle = COLORS.obstacle;
       ctx.fillRect(o.x * cell + 4, o.y * cell + 4, cell - 8, cell - 8);
-      ctx.strokeStyle = '#596070';
+      ctx.strokeStyle = COLORS.obstacleEdge;
       ctx.strokeRect(o.x * cell + 4, o.y * cell + 4, cell - 8, cell - 8);
     }
 
     // Sources / sinks
     for (const s of model.sources) {
-      this.drawEndpoint(s.x, s.y, '#3ddc84', 'S');
+      this.drawEndpoint(s.x, s.y, COLORS.source, 'S');
     }
     for (const s of model.sinks) {
-      this.drawEndpoint(s.x, s.y, '#ffcf5c', 'K');
+      this.drawEndpoint(s.x, s.y, COLORS.sink, 'K');
     }
 
     // Threads
-    const palette = ['#ff6b6b', '#4ecdc4', '#c77dff', '#ffd166'];
+    const palette = COLORS.threads;
     for (const t of model.threads) {
       const color = palette[t.id % palette.length];
       const selected = t.id === selectedThread;
@@ -167,7 +168,7 @@ export class Renderer {
 
     // Keyboard cursor
     if (cursor && cursor.x >= 0 && cursor.y >= 0 && cursor.x < size && cursor.y < size) {
-      ctx.strokeStyle = '#7fd4ff';
+      ctx.strokeStyle = COLORS.cursor;
       ctx.lineWidth = 3;
       ctx.setLineDash([4, 3]);
       ctx.strokeRect(cursor.x * cell + 2, cursor.y * cell + 2, cell - 4, cell - 4);
@@ -176,7 +177,7 @@ export class Renderer {
 
     // Hover highlight
     if (hover && hover.x >= 0 && hover.y >= 0 && hover.x < size && hover.y < size) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.strokeStyle = COLORS.hover;
       ctx.lineWidth = 2;
       ctx.strokeRect(hover.x * cell + 1, hover.y * cell + 1, cell - 2, cell - 2);
     }
@@ -185,7 +186,7 @@ export class Renderer {
     if (game.phase === 'won' || game.phase === 'lost') {
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.fillRect(0, 0, size * cell, size * cell);
-      ctx.fillStyle = game.phase === 'won' ? '#3ddc84' : '#ff6b6b';
+      ctx.fillStyle = game.phase === 'won' ? COLORS.won : COLORS.lost;
       ctx.font = `bold ${Math.round(cell * 0.7)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -203,7 +204,7 @@ export class Renderer {
     this.ctx.beginPath();
     this.ctx.arc(cx, cy, cell * 0.32, 0, Math.PI * 2);
     this.ctx.fill();
-    this.ctx.fillStyle = '#0e2233';
+    this.ctx.fillStyle = COLORS.bg;
     this.ctx.font = `bold ${Math.round(cell * 0.34)}px system-ui, sans-serif`;
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
