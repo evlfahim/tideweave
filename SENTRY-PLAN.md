@@ -31,7 +31,7 @@ Core logic lives in a dependency-free src/core module (board, tide, currents, RN
 ## Steps
 - [x] 1. Scaffold project: npm init, install Vite, TypeScript, Vitest; add npm scripts (dev, build, test); verify `npm test` runs a passing smoke test
 - [x] 2. Implement deterministic RNG and daily-seed generator in src/core (date -> seed -> board layout); add unit tests for seed stability
-- [ ] 3. Implement board model and thread routing rules in src/core (grid, sources, sinks, legal moves); add unit tests for routing constraints
+- [x] 3. Implement board model and thread routing rules in src/core (grid, sources, sinks, legal moves); add unit tests for routing constraints
 - [ ] 4. Implement tide mechanic: water level rises per tick, floods cells, triggers reroute events; add unit tests for tide schedule
 - [ ] 5. Implement moving currents: flow-field cells that push threads or block movement per tick; add unit tests for current interactions
 - [ ] 6. Implement game loop and state machine (menu, playing, won, lost) in src/core; add unit tests for win/loss conditions
