@@ -1,23 +1,56 @@
 # TideWeave
 
-A browser weaving puzzle: a rising tide and shifting currents force you to reroute threads across a grid before the water closes in. Ships with a deterministic daily seed for a fresh puzzle each day.
+A browser weaving puzzle where a rising tide and shifting currents force you to reroute threads across a grid before the water closes in — with a deterministic daily seed for a fresh puzzle every day.
 
-## Quick start
+![TideWeave desktop](docs/screenshots/desktop.png)
+
+![TideWeave mobile](docs/screenshots/mobile.png)
+
+## Why TideWeave
+
+| Alternative | What it offers | What TideWeave adds |
+| --- | --- | --- |
+| Generic mazes | Static walls, one path | Time pressure: the tide rises and floods cells mid-game |
+| BrowserQuest-style multiplayer experiments | Sprawling multiplayer shells | A focused single-player puzzle with deterministic daily seeds |
+| OpenFrontIO-style RTS | Broad simulation | A tight, readable puzzle loop with instant replay and shareable seeds |
+| sandspiel-style CA toys | Open-ended simulation | Structured goals: weave every thread through unflooded, valid cells |
+
+## Features
+
+- Grid-based weaving board — route threads from a source to a sink
+- Rising tide — water climbs over time and floods cells from the bottom up
+- Moving currents — animated flow fields that push or block movement each tick
+- Daily seed mode — deterministic puzzle generated from the date, shareable via URL
+- Free-play mode — custom seeds and easy / normal / hard difficulty
+- Score and streak system with local persistence (localStorage)
+- Deterministic replay — the same seed reproduces the exact board and tide schedule
+- Keyboard and touch input, responsive canvas rendering
+- Pure core logic (board, tide, currents, solver) decoupled from the DOM — plugin-ready
+- Daily leaderboard-lite — local best times per seed
+
+## Install and run
+
+Requires Node.js 20+ (developed on Node 22).
 
 ```bash
 npm install
 npm run dev      # start the dev server (Vite)
-npm test         # run the test suite (Vitest)
 npm run build    # type-check + production build into dist/
 npm run preview  # preview the production build
 ```
 
-Requires Node.js 20+ (developed on Node 22).
+## Tests
+
+```bash
+npm test         # Vitest unit suite
+```
+
+Covers seed stability, board/routing rules, tide schedule, currents, win/loss, share round-trips, streaks, and web helpers.
 
 ## How to play
 
 - **Daily mode**: the puzzle is generated deterministically from today's date. Best time is saved locally per day.
-- **Free-play mode**: enter a custom seed and pick a difficulty (easy / normal / hard). The same seed always reproduces the same board.
+- **Free-play mode**: enter a custom seed and pick a difficulty. The same seed always reproduces the same board.
 - Threads run from a **source** to a **sink**. Click/tap a thread, then a destination cell (or use the keyboard cursor + Enter) to reroute it.
 - The **tide** rises every few ticks, flooding cells from the bottom up. **Currents** push/block movement each tick. Reroute before the water reaches a thread.
 - Win by routing every thread through unflooded, valid cells. Lose if the tide floods the board or a thread is fully submerged.
@@ -37,14 +70,6 @@ src/core/   dependency-free game logic (no DOM imports)
 src/web/     thin DOM/canvas shell over the core
 test/        Vitest unit tests
 ```
-
-## Building
-
-```bash
-npm run build
-```
-
-Outputs a static site to `dist/` (Vite). Serve it with any static file server.
 
 ## Using the core as a plugin
 
@@ -71,14 +96,6 @@ Public API (exported from `src/core/index.ts`):
 - `encodeShare(state)` / `decodeShare(hash)` for replay/share URLs
 
 To wrap as a plugin: build `src/core` as an ES module (e.g. with `tsc` or `vite build` in a small package), expose `src/core/index.ts` as the package entry, and let the host render `game.state`, `game.model`, `game.tide`, `game.currents` however it likes. The web app in `src/web/` is one such host.
-
-## Testing
-
-```bash
-npm test
-```
-
-Unit tests cover seed stability, board/routing rules, tide schedule, currents, win/loss, share round-trips, streaks, and the web helpers.
 
 ## License
 
