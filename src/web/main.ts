@@ -1,5 +1,5 @@
 // TideWeave web shell: wires core Game to canvas renderer and input.
-import { Game, dateToSeed, customSeedToSeed, normalizeDate, type Point } from '../core';
+import { Game, dateToSeed, customSeedToSeed, normalizeDate, encodeShare, decodeShare, type Point, type ShareAction } from '../core';
 import { loadBest, saveBest, formatMs } from './daily';
 import { loadFreeplayBest, saveFreeplayBest } from './freeplay';
 import { loadStreak, recordWin, checkStreak, computeScore, type StreakRecord } from './score';
@@ -94,10 +94,48 @@ let drawPath: Point[] = [];
 let savedForWin = false;
 let startTime: number | null = null;
 let elapsedMs = 0;
+let actions: ShareAction[] = [];
 
 function currentBest(): number | null {
   if (mode === 'daily') return loadBest(localStorage, today)?.bestMs ?? null;
   return loadFreeplayBest(localStorage, seedLabel, difficulty)?.bestMs ?? null;
+}
+
+
+function recordAction(a: ShareAction): void {
+  actions.push(a);
+  writeHash();
+}
+
+function writeHash(): void {
+  const hash = encodeShare({ mode, seedLabel, difficulty, actions });
+  const url = `${location.pathname}${location.search}#${hash}`;
+  history.replaceState(null, '', url);
+}
+
+function loadFromHash(): boolean {
+  const d = decodeShare(location.hash);
+  if (!d) return false;
+  mode = d.mode;
+  difficulty = d.difficulty;
+  seedLabel = d.seedLabel;
+  seed = d.mode === 'daily' ? dateToSeed(d.seedLabel) : customSeedToSeed(d.seedLabel);
+  modeSelect.value = d.mode;
+  diffSelect.value = d.difficulty;
+  if (d.mode === 'freeplay') seedInput.value = d.seedLabel;
+  seedWrap.hidden = d.mode !== 'freeplay';
+  game = new Game(seed, { size: 9, difficulty });
+  renderer.resize(game.model.size);
+  actions = [...d.actions];
+  for (const a of actions) {
+    if (a.type === 'start') game.start();
+    else if (a.type === 'step') game.step();
+    else if (a.type === 'auto') { for (const t of game.model.threads) game.autoSolve(t.id); }
+    else { try { game.setPath(a.threadId, a.path); } catch { /* ignore invalid replay action */ } }
+  }
+  startTime = null; elapsedMs = 0; savedForWin = false;
+  selected = null; hover = null; drawing = false; drawPath = [];
+  return true;
 }
 
 function refreshHud(): void {
@@ -129,7 +167,7 @@ function redraw(): void {
 }
 
 function startGame(): void {
-  if (game.phase === 'menu') startTime = Date.now();
+  if (game.phase === 'menu') { startTime = Date.now(); recordAction({ type: 'start' }); }
   game.start();
   redraw();
 }
@@ -137,17 +175,21 @@ function startGame(): void {
 function stepGame(): void {
   if (game.phase !== 'playing') return;
   game.step();
+  recordAction({ type: 'step' });
   redraw();
 }
 
 function autoSolve(): void {
   if (game.phase !== 'playing') return;
   for (const t of game.model.threads) game.autoSolve(t.id);
+  recordAction({ type: 'auto' });
   redraw();
 }
 
 function resetGame(): void {
   game.reset();
+  actions = [];
+  writeHash();
   startTime = null; elapsedMs = 0; savedForWin = false;
   selected = null; drawing = false; drawPath = [];
   redraw();
@@ -169,6 +211,8 @@ function loadGame(): void {
   renderer.resize(game.model.size);
   selected = null; hover = null; drawing = false; drawPath = [];
   startTime = null; elapsedMs = 0; savedForWin = false;
+  actions = [];
+  writeHash();
   seedWrap.hidden = mode !== 'freeplay';
   redraw();
 }
@@ -213,6 +257,7 @@ canvas.addEventListener('pointerdown', (e) => {
       }
       try {
         game.setPath(selected, path);
+        recordAction({ type: 'path', threadId: selected, path: path.map(p => ({ ...p })) });
         drawing = false; drawPath = []; selected = null;
       } catch { /* keep drawing */ }
       redraw();
@@ -243,5 +288,7 @@ function ensureTimer(): void {
 }
 startBtn.addEventListener('click', ensureTimer);
 
-seedWrap.hidden = true;
+if (!loadFromHash()) {
+  seedWrap.hidden = true;
+}
 redraw();
