@@ -13,3 +13,8 @@ button { background: #16324a; color: #e8eef4; border: 1px solid #2a4a66; padding
 button:hover { background: #1d4060; }
 button:focus-visible { outline: 2px solid #7fd4ff; outline-offset: 2px; }
 .hint { font-size: 0.75rem; color: #7d93a8; margin: 0; }
+.modebar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 0.85rem; color: #9fb3c8; }
+.modebar label { display: flex; gap: 6px; align-items: center; }
+.modebar select, .modebar input { background: #16324a; color: #e8eef4; border: 1px solid #2a4a66; border-radius: 6px; padding: 6px 8px; font-size: 0.85rem; }
+.modebar input { min-width: 140px; }
+.modebar select:focus-visible, .modebar input:focus-visible { outline: 2px solid #7fd4ff; outline-offset: 2px; }

@@ -1,7 +1,11 @@
 // TideWeave web shell: wires core Game to canvas renderer and input.
-import { Game, dateToSeed, normalizeDate, type Point } from '../core';
+import { Game, dateToSeed, customSeedToSeed, normalizeDate, type Point } from '../core';
 import { loadBest, saveBest, formatMs } from './daily';
+import { loadFreeplayBest, saveFreeplayBest } from './freeplay';
 import { Renderer } from './render';
+
+type Mode = 'daily' | 'freeplay';
+type Difficulty = 'easy' | 'normal' | 'hard';
 
 const app = document.getElementById('app')!;
 app.innerHTML = `
@@ -9,13 +13,32 @@ app.innerHTML = `
     <header>
       <h1>TideWeave</h1>
       <div class="meta">
-        <span id="dateLabel"></span>
+        <span id="modeLabel"></span>
         <span id="seedLabel"></span>
         <span id="bestLabel"></span>
         <span id="tickLabel"></span>
         <span id="tideLabel"></span>
       </div>
     </header>
+    <div class="modebar">
+      <label>Mode
+        <select id="modeSelect">
+          <option value="daily">Daily</option>
+          <option value="freeplay">Free-play</option>
+        </select>
+      </label>
+      <label id="seedWrap" hidden>Seed
+        <input id="seedInput" type="text" maxlength="64" placeholder="my-seed" autocomplete="off" />
+      </label>
+      <label>Difficulty
+        <select id="diffSelect">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </label>
+      <button id="loadBtn">Load</button>
+    </div>
     <main>
       <canvas id="board" aria-label="TideWeave board" role="img"></canvas>
     </main>
@@ -33,19 +56,15 @@ app.innerHTML = `
 
 const canvas = document.getElementById('board') as HTMLCanvasElement;
 const renderer = new Renderer(canvas, 56);
-const today = normalizeDate(new Date());
-const seed = dateToSeed(today);
-const game = new Game(seed, { size: 9, difficulty: 'normal' });
-renderer.resize(game.model.size);
 
-let selected: number | null = null;
-let hover: Point | null = null;
-let drawing = false;
-let drawPath: Point[] = [];
-
-const dateLabel = document.getElementById('dateLabel')!;
+const modeSelect = document.getElementById('modeSelect') as HTMLSelectElement;
+const seedWrap = document.getElementById('seedWrap')!;
+const seedInput = document.getElementById('seedInput') as HTMLInputElement;
+const diffSelect = document.getElementById('diffSelect') as HTMLSelectElement;
+const loadBtn = document.getElementById('loadBtn') as HTMLButtonElement;
+const modeLabel = document.getElementById('modeLabel')!;
+const seedLabelEl = document.getElementById('seedLabel')!;
 const bestLabel = document.getElementById('bestLabel')!;
-const seedLabel = document.getElementById('seedLabel')!;
 const tickLabel = document.getElementById('tickLabel')!;
 const tideLabel = document.getElementById('tideLabel')!;
 const startBtn = document.getElementById('startBtn') as HTMLButtonElement;
@@ -53,15 +72,33 @@ const stepBtn = document.getElementById('stepBtn') as HTMLButtonElement;
 const autoBtn = document.getElementById('autoBtn') as HTMLButtonElement;
 const resetBtn = document.getElementById('resetBtn') as HTMLButtonElement;
 
+const today = normalizeDate(new Date());
+
+let mode: Mode = 'daily';
+let difficulty: Difficulty = 'normal';
+let seedLabel = today;
+let seed = dateToSeed(today);
+let game = new Game(seed, { size: 9, difficulty });
+renderer.resize(game.model.size);
+
+let selected: number | null = null;
+let hover: Point | null = null;
+let drawing = false;
+let drawPath: Point[] = [];
 let savedForWin = false;
 let startTime: number | null = null;
 let elapsedMs = 0;
 
+function currentBest(): number | null {
+  if (mode === 'daily') return loadBest(localStorage, today)?.bestMs ?? null;
+  return loadFreeplayBest(localStorage, seedLabel, difficulty)?.bestMs ?? null;
+}
+
 function refreshHud(): void {
-  dateLabel.textContent = `Daily ${today}`;
-  seedLabel.textContent = `Seed ${seed}`;
-  const best = loadBest(localStorage, today);
-  bestLabel.textContent = best ? `Best ${formatMs(best.bestMs)}` : 'Best —';
+  modeLabel.textContent = mode === 'daily' ? `Daily ${today}` : `Free-play`;
+  seedLabelEl.textContent = `Seed ${seedLabel} (${seed})`;
+  const best = currentBest();
+  bestLabel.textContent = best !== null ? `Best ${formatMs(best)}` : 'Best —';
   const live = startTime !== null && game.phase === 'playing' ? Date.now() - startTime : elapsedMs;
   tickLabel.textContent = `Tick ${game.tick} · ${formatMs(live)}`;
   tideLabel.textContent = `Tide ${game.tide.level(game.tick)}`;
@@ -71,7 +108,8 @@ function redraw(): void {
   renderer.render(game, selected, hover, drawPath);
   if (game.phase === 'won' && !savedForWin && startTime !== null) {
     elapsedMs = Date.now() - startTime;
-    saveBest(localStorage, today, seed, elapsedMs);
+    if (mode === 'daily') saveBest(localStorage, today, seed, elapsedMs);
+    else saveFreeplayBest(localStorage, seedLabel, difficulty, seed, elapsedMs);
     savedForWin = true;
   }
   if (game.phase !== 'won') savedForWin = false;
@@ -99,9 +137,27 @@ function autoSolve(): void {
 function resetGame(): void {
   game.reset();
   startTime = null; elapsedMs = 0; savedForWin = false;
-  selected = null;
-  drawing = false;
-  drawPath = [];
+  selected = null; drawing = false; drawPath = [];
+  redraw();
+}
+
+function loadGame(): void {
+  mode = modeSelect.value as Mode;
+  difficulty = diffSelect.value as Difficulty;
+  if (mode === 'daily') {
+    seedLabel = today;
+    seed = dateToSeed(today);
+  } else {
+    const label = seedInput.value.trim();
+    if (!label) { seedInput.focus(); return; }
+    seedLabel = label;
+    seed = customSeedToSeed(label);
+  }
+  game = new Game(seed, { size: 9, difficulty });
+  renderer.resize(game.model.size);
+  selected = null; hover = null; drawing = false; drawPath = [];
+  startTime = null; elapsedMs = 0; savedForWin = false;
+  seedWrap.hidden = mode !== 'freeplay';
   redraw();
 }
 
@@ -109,8 +165,12 @@ startBtn.addEventListener('click', startGame);
 stepBtn.addEventListener('click', stepGame);
 autoBtn.addEventListener('click', autoSolve);
 resetBtn.addEventListener('click', resetGame);
+loadBtn.addEventListener('click', loadGame);
+seedInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadGame(); });
+modeSelect.addEventListener('change', () => {
+  seedWrap.hidden = modeSelect.value !== 'freeplay';
+});
 
-// Canvas input: click thread to select; click cells to extend path; double-click to commit
 canvas.addEventListener('pointerdown', (e) => {
   const p = renderer.cellFromEvent(e);
   if (!p) return;
@@ -132,7 +192,6 @@ canvas.addEventListener('pointerdown', (e) => {
       drawPath.push({ ...p });
       redraw();
     } else if (p.x === thread.sink.x && p.y === thread.sink.y) {
-      // jump to sink: insert straight line
       const path = [...drawPath];
       let cur = { ...last };
       while (cur.x !== p.x || cur.y !== p.y) {
@@ -142,9 +201,7 @@ canvas.addEventListener('pointerdown', (e) => {
       }
       try {
         game.setPath(selected, path);
-        drawing = false;
-        drawPath = [];
-        selected = null;
+        drawing = false; drawPath = []; selected = null;
       } catch { /* keep drawing */ }
       redraw();
     }
@@ -159,12 +216,12 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('pointerleave', () => { hover = null; redraw(); });
 
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
   if (e.code === 'Space') { e.preventDefault(); stepGame(); }
   else if (e.code === 'Enter') { startGame(); }
   else if (e.code === 'KeyR') { resetGame(); }
 });
 
-// Auto-step timer while playing
 let timer: number | null = null;
 function ensureTimer(): void {
   if (timer !== null) return;
@@ -174,4 +231,5 @@ function ensureTimer(): void {
 }
 startBtn.addEventListener('click', ensureTimer);
 
+seedWrap.hidden = true;
 redraw();
