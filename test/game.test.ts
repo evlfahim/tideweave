@@ -94,6 +94,7 @@ describe('Game.reset', () => {
     g.start();
     for (let i = 0; i < 12; i++) g.step();
     const eventsBefore = g.currents?.lastEvents;
+    expect(eventsBefore && eventsBefore.length).toBeGreaterThan(0);
     g.reset();
     expect(g.tick).toBe(0);
     expect(g.phase).toBe('menu');
@@ -102,6 +103,5 @@ describe('Game.reset', () => {
     expect(g.currents?.lastEvents).toEqual([]);
     // Model threads are fresh
     expect(g.model.threads.every(t => t.path.length >= 2)).toBe(true);
-    void eventsBefore;
   });
 });
