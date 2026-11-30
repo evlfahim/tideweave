@@ -5,3 +5,4 @@ export * from './board';
 export * from './model';
 export * from './tide';
 export * from './currents';
+export * from './game';
