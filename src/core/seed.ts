@@ -1,5 +1,5 @@
 // Daily-seed generator: date string -> numeric seed.
-import { hashString64 } from './rng';
+import { hashString64 } from './rng.js';
 
 /** Normalize a date to YYYY-MM-DD (UTC). Throws on invalid input. */
 export function normalizeDate(input: string | Date): string {

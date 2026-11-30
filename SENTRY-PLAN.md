@@ -43,7 +43,7 @@ Core logic lives in a dependency-free src/core module (board, tide, currents, RN
 - [x] 12. Add keyboard and touch controls; verify playable on desktop and mobile viewport
 - [x] 13. Add accessibility and polish: focus states, reduced-motion mode, color-contrast check; verify no console errors
 - [x] 14. Write README: how to run (npm install, npm run dev, npm test), how to build, how to turn the core into a plugin (ES module API, host integration), and license
-- [ ] 15. Fix package.json main/exports and add a built ES-module entry for src/core with a proper exports map
+- [x] 15. Fix package.json main/exports and add a built ES-module entry for src/core with a proper exports map
 - [ ] 16. Make encodeShare/decodeShare thread-specific for auto/step actions and verify multi-thread replay fidelity
 - [ ] 17. Reset CurrentTracker state in Game.reset() and add a regression test
 - [ ] 18. Align plan/README API wording (createGame/state vs new Game/game.state) or expose a createGame facade

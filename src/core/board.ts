@@ -1,5 +1,5 @@
 // Deterministic board layout generation from a seed.
-import { Rng } from './rng';
+import { Rng } from './rng.js';
 
 export interface Point { x: number; y: number }
 

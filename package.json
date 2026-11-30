@@ -2,12 +2,14 @@
   "name": "tideweave",
   "version": "0.1.0",
   "description": "Browser weaving puzzle: rising tide and shifting currents force rerouting threads",
-  "main": "index.js",
+  "main": "./dist/core/index.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && npm run build:core",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:core": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build:core"
   },
   "keywords": [],
   "author": "",
@@ -18,5 +20,19 @@
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
-  "type": "module"
+  "type": "module",
+  "types": "./dist/core/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/core",
+    "src/core",
+    "README.md",
+    "LICENSE"
+  ]
 }

@@ -1,6 +1,6 @@
 // Rising tide mechanic: water level climbs per tick, flooding cells.
-import type { BoardModel } from './model';
-import type { Point } from './board';
+import type { BoardModel } from './model.js';
+import type { Point } from './board.js';
 
 export interface TideConfig {
   startTick: number;   // first tick water begins rising

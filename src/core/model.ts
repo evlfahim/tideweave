@@ -1,5 +1,5 @@
 // Board model and thread routing rules (no DOM).
-import type { BoardLayout, Point } from './board';
+import type { BoardLayout, Point } from './board.js';
 
 export interface Thread {
   id: number;

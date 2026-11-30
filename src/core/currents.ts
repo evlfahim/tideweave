@@ -1,8 +1,8 @@
 // Moving currents: flow-field cells that push threads or block movement per tick.
-import type { BoardModel } from './model';
-import { key } from './model';
-import type { Point } from './board';
-import { Rng } from './rng';
+import type { BoardModel } from './model.js';
+import { key } from './model.js';
+import type { Point } from './board.js';
+import { Rng } from './rng.js';
 
 export type Dir = 'N' | 'S' | 'E' | 'W';
 export const DIR_DELTA: Record<Dir, Point> = {

@@ -1,5 +1,5 @@
 // Replay/share: encode seed + moves into a URL hash (no DOM).
-import type { Point } from './board';
+import type { Point } from './board.js';
 
 export type ShareMode = 'daily' | 'freeplay';
 export type ShareDifficulty = 'easy' | 'normal' | 'hard';

@@ -1,9 +1,9 @@
 // Game loop and state machine (no DOM).
-import type { BoardLayout, Point } from './board';
-import { generateBoardLayout } from './board';
-import { BoardModel, key, samePoint } from './model';
-import { TideTracker, type TideConfig, DEFAULT_TIDE } from './tide';
-import { CurrentTracker, generateCurrents, type CurrentField } from './currents';
+import type { BoardLayout, Point } from './board.js';
+import { generateBoardLayout } from './board.js';
+import { BoardModel, key, samePoint } from './model.js';
+import { TideTracker, type TideConfig, DEFAULT_TIDE } from './tide.js';
+import { CurrentTracker, generateCurrents, type CurrentField } from './currents.js';
 
 export type GamePhase = 'menu' | 'playing' | 'won' | 'lost';
 
